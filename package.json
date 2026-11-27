@@ -1,0 +1,15 @@
+{
+  "name": "medproximite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plateforme Web Médicale Sécurisée - Accès aux Soins de Proximité",
+  "scripts": {
+    "start:backend": "cd backend && npm run start",
+    "dev:backend": "cd backend && npm run dev",
+    "test:backend": "cd backend && npm test",
+    "build:backend": "cd backend && npm run build"
+  },
+  "keywords": ["sante", "pharmacie-de-garde", "medecins", "chatbot-orientation", "postgis", "hds"],
+  "author": "MedProximite Architecture Team",
+  "license": "UNLICENSED"
+}
