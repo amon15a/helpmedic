@@ -1,11 +1,46 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Cross, Stethoscope, MessageSquareHeart, Menu, X, ShieldCheck, MapPin } from 'lucide-react';
+import { Cross, Stethoscope, MessageSquareHeart, Menu, X, ShieldCheck, MapPin, UserPlus } from 'lucide-react';
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [currentUser, setCurrentUser] = useState<{ first_name?: string; last_name?: string; email?: string; role?: string } | null>(null);
+
+  useEffect(() => {
+    const syncAuth = () => {
+      const token = localStorage.getItem('medproximite_token');
+      const storedUser = localStorage.getItem('medproximite_user');
+      setIsLoggedIn(Boolean(token));
+      if (!token || !storedUser) {
+        setCurrentUser(null);
+        return;
+      }
+      try {
+        setCurrentUser(JSON.parse(storedUser));
+      } catch {
+        setCurrentUser(null);
+      }
+    };
+
+    syncAuth();
+    window.addEventListener('storage', syncAuth);
+    window.addEventListener('medproximite-auth-changed', syncAuth);
+    return () => {
+      window.removeEventListener('storage', syncAuth);
+      window.removeEventListener('medproximite-auth-changed', syncAuth);
+    };
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.removeItem('medproximite_token');
+    localStorage.removeItem('medproximite_user');
+    localStorage.removeItem('medproximite_role');
+    window.dispatchEvent(new Event('medproximite-auth-changed'));
+    setMobileMenuOpen(false);
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200">
@@ -26,6 +61,9 @@ export function Navbar() {
 
         {/* Navigation Bureau */}
         <div className="hidden md:flex items-center gap-1">
+          {!isLoggedIn && <Link href="/signup" className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-medical-700 hover:bg-medical-50 rounded-lg transition">
+            <UserPlus className="w-4 h-4" /> Inscription
+          </Link>}
           <Link
             href="/pharmacies"
             className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 hover:text-medical-600 hover:bg-slate-50 rounded-lg transition"
@@ -50,13 +88,18 @@ export function Navbar() {
             Orientation Symptômes
           </Link>
 
-          <Link
+          {isLoggedIn && (currentUser?.role === 'doctor' || currentUser?.role === 'pharmacist') && <Link href="/espace-professionnel" className="px-3 py-2 text-sm font-semibold text-medical-700 hover:bg-medical-50 rounded-lg transition">Mon espace pro</Link>}
+          {!isLoggedIn && <Link
             href="/admin"
             className="flex items-center gap-1.5 ml-3 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 rounded-lg hover:bg-slate-50 transition"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
             Espace Pro & 2FA
-          </Link>
+          </Link>}
+          {isLoggedIn && <div className="ml-3 flex items-center gap-2 border-l border-slate-200 pl-3">
+            <span className="text-xs font-semibold text-slate-700">Bonjour, {currentUser?.first_name || currentUser?.email || 'Mon compte'}</span>
+            <button type="button" onClick={handleLogout} className="text-xs font-semibold text-rose-600 hover:underline">Déconnexion</button>
+          </div>}
         </div>
 
         {/* Bouton Menu Mobile */}
@@ -74,6 +117,7 @@ export function Navbar() {
       {/* Menu Déroulant Mobile */}
       {mobileMenuOpen && (
         <div className="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-4 space-y-2">
+          {!isLoggedIn && <Link href="/signup" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 text-base font-semibold text-medical-700 hover:bg-medical-50 rounded-lg"><UserPlus className="w-5 h-5" /> Inscription</Link>}
           <Link
             href="/pharmacies"
             onClick={() => setMobileMenuOpen(false)}
@@ -98,14 +142,19 @@ export function Navbar() {
             <MessageSquareHeart className="w-5 h-5 text-medical-600" />
             Orientation Symptômes (Chatbot)
           </Link>
-          <Link
+          {isLoggedIn && (currentUser?.role === 'doctor' || currentUser?.role === 'pharmacist') && <Link href="/espace-professionnel" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 text-base font-semibold text-medical-700 hover:bg-medical-50 rounded-lg">Gérer ma fiche et mes horaires</Link>}
+          {!isLoggedIn && <Link
             href="/admin"
             onClick={() => setMobileMenuOpen(false)}
             className="flex items-center gap-3 px-3 py-2.5 text-base font-medium text-slate-700 border-t border-slate-100 pt-3"
           >
             <ShieldCheck className="w-5 h-5 text-slate-500" />
             Espace Professionnel & 2FA
-          </Link>
+          </Link>}
+          {isLoggedIn && <div className="flex items-center justify-between border-t border-slate-100 px-3 pt-3">
+            <span className="text-sm font-semibold text-slate-700">Bonjour, {currentUser?.first_name || currentUser?.email || 'Mon compte'}</span>
+            <button type="button" onClick={handleLogout} className="text-sm font-semibold text-rose-600">Déconnexion</button>
+          </div>}
         </div>
       )}
     </header>

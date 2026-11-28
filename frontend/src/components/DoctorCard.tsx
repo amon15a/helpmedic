@@ -12,7 +12,7 @@ export function DoctorCard({
   onSelectSlot?: (doctor: Doctor) => void;
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between">
+    <div data-motion-card className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between">
       <div>
         <div className="flex items-start gap-4 mb-3">
           <img

@@ -15,7 +15,11 @@ async function fetchJSON<T>(endpoint: string, options?: RequestInit): Promise<T>
 
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || `Erreur HTTP ${res.status}`);
+      const detailedMessage =
+        errData.details && errData.details.length > 0
+          ? errData.details.map((d: any) => d.message).join(' · ')
+          : errData.error || `Erreur HTTP ${res.status}`;
+      throw new Error(detailedMessage);
     }
 
     return await res.json();
@@ -136,17 +140,22 @@ export const api = {
     });
   },
 
-  sendChatMessage: async (session_token: string, message: string) => {
+  sendChatMessage: async (session_token: string, message: string, context_cluster_id?: string, external_ai_consent = false, language: 'fr' | 'en' | 'ar' = 'fr') => {
     return fetchJSON<{
       success: boolean;
       data: {
         botMessage: ChatMessage;
         isEmergency: boolean;
         recommendedSpecialty?: string;
+        aiUsed: boolean;
       };
     }>('/chatbot/message', {
       method: 'POST',
-      body: JSON.stringify({ session_token, message }),
+      body: JSON.stringify({ session_token, message, context_cluster_id, external_ai_consent, language }),
     });
+  },
+
+  getChatbotConfig: async (): Promise<{ success: boolean; data: { ai_enabled: boolean } }> => {
+    return fetchJSON('/chatbot/config');
   },
 };

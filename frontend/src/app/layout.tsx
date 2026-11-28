@@ -3,6 +3,7 @@ import './globals.css';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { EmergencyBanner } from '../components/EmergencyBanner';
+import { MotionEffects } from '../components/MotionEffects';
 
 export const metadata: Metadata = {
   title: 'MedProximité · Accès aux Soins, Pharmacies de Garde & Rendez-vous Médicaux',
@@ -34,6 +35,7 @@ export default function RootLayout({
   return (
     <html lang="fr" className="h-full scroll-smooth">
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-medical-200">
+        <MotionEffects />
         <EmergencyBanner />
         <Navbar />
         <main className="flex-1">{children}</main>

@@ -8,7 +8,7 @@ export function PharmacyCard({ pharmacy }: { pharmacy: Pharmacy }) {
   const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${pharmacy.latitude},${pharmacy.longitude}`;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between">
+    <div data-motion-card className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between">
       <div>
         <div className="flex items-start justify-between gap-2 mb-2">
           <div>

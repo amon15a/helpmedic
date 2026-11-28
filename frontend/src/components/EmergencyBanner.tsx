@@ -17,19 +17,19 @@ export function EmergencyBanner() {
         </div>
         <div className="flex items-center gap-3">
           <a
-            href="tel:15"
+            href="tel:190"
             className="inline-flex items-center gap-1.5 bg-white text-urgency-700 px-3 py-1 rounded-full text-xs font-bold hover:bg-urgency-50 transition shadow focus:ring-2 focus:ring-white"
-            aria-label="Appeler le SAMU au 15"
+            aria-label="Appeler le SAMU en Tunisie au 190"
           >
             <PhoneCall className="w-3.5 h-3.5" />
-            SAMU 15
+            SAMU 190
           </a>
           <a
-            href="tel:112"
+            href="tel:198"
             className="inline-flex items-center gap-1.5 bg-urgency-700 text-white px-3 py-1 rounded-full text-xs font-bold hover:bg-urgency-800 transition border border-urgency-400 focus:ring-2 focus:ring-white"
-            aria-label="Appeler le numéro européen d'urgence au 112"
+            aria-label="Appeler la Protection civile tunisienne au 198"
           >
-            Urgences 112
+            Protection civile 198
           </a>
         </div>
       </div>

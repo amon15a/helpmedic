@@ -11,7 +11,8 @@ import { Search, MapPin, Locate, ShieldAlert, Clock, Filter, Loader2 } from 'luc
 export default function PharmaciesPage() {
   const [pharmacies, setPharmacies] = useState<Pharmacy[]>([]);
   const [loading, setLoading] = useState(true);
-  const [cityQuery, setCityQuery] = useState('');
+  const [cityQuery, setCityQuery] = useState('Gafsa');
+  const [searchedCity, setSearchedCity] = useState('Gafsa');
   const [onDutyOnly, setOnDutyOnly] = useState(false);
   const [openNowOnly, setOpenNowOnly] = useState(false);
   const [selectedService, setSelectedService] = useState('');
@@ -24,7 +25,7 @@ export default function PharmaciesPage() {
       const res = await api.getPharmacies({
         latitude: userLocation?.lat,
         longitude: userLocation?.lng,
-        city: cityQuery || undefined,
+        city: searchedCity || undefined,
         on_duty_only: onDutyOnly || undefined,
         open_now_only: openNowOnly || undefined,
         service: selectedService || undefined,
@@ -39,9 +40,10 @@ export default function PharmaciesPage() {
 
   useEffect(() => {
     fetchPharmacies();
-  }, [onDutyOnly, openNowOnly, selectedService, userLocation]);
+  }, [onDutyOnly, openNowOnly, selectedService, userLocation, searchedCity]);
 
   const handleGeolocate = () => {
+    setCityQuery('');
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -59,7 +61,8 @@ export default function PharmaciesPage() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchPharmacies();
+    setUserLocation(null); // Ne pas contraindre par le GPS d'une autre ville
+    setSearchedCity(cityQuery.trim());
   };
 
   return (
@@ -101,7 +104,7 @@ export default function PharmaciesPage() {
               type="text"
               value={cityQuery}
               onChange={(e) => setCityQuery(e.target.value)}
-              placeholder="Ville, code postal ou adresse (ex : Paris 9, Lyon, Marseille)..."
+              placeholder="Ville, code postal ou adresse (ex : Gafsa, Tunis, Sfax)..."
               className="w-full text-sm pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-medical-500 outline-none"
             />
           </div>
@@ -218,8 +221,8 @@ export default function PharmaciesPage() {
         >
           <LeafletMap
             pharmacies={pharmacies}
-            userLat={userLocation?.lat || (pharmacies[0]?.latitude ?? 48.86)}
-            userLng={userLocation?.lng || (pharmacies[0]?.longitude ?? 2.34)}
+            userLat={userLocation?.lat ?? pharmacies[0]?.latitude ?? 34.425}
+            userLng={userLocation?.lng ?? pharmacies[0]?.longitude ?? 8.7842}
           />
         </div>
       </div>

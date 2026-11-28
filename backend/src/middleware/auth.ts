@@ -6,6 +6,9 @@ import { UserRole } from '../types';
 export interface AuthenticatedUser {
   id: string;
   email: string;
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
   role: UserRole;
   two_factor_enabled: boolean;
   two_factor_verified?: boolean;

@@ -22,10 +22,12 @@ export class PharmacyService {
 
     const now = new Date();
     const todayStr = now.toISOString().split('T')[0];
+    const yesterday = new Date(now.getTime() - 86400000);
+    const yesterdayStr = yesterday.toISOString().split('T')[0];
 
-    // Récupération des gardes actives aujourd'hui
+    // Récupération des gardes actives (aujourd'hui ou garde de nuit débutée la veille)
     const activeDuties = Array.from(db.pharmacyDuties.values()).filter(
-      (d) => d.duty_date === todayStr
+      (d) => d.duty_date === todayStr || (d.duty_date === yesterdayStr && d.is_night_duty)
     );
     const activeDutyMap = new Map(activeDuties.map((d) => [d.pharmacy_id, d]));
 
@@ -80,14 +82,17 @@ export class PharmacyService {
       };
     });
 
-    // Filtre par rayon géographique (si coordonnées fournies)
+    // Filtre par rayon géographique (uniquement si aucune ville textuelle n'est spécifiée)
     let filtered = results;
-    if (params.latitude !== undefined && params.longitude !== undefined) {
+    if (params.latitude !== undefined && params.longitude !== undefined && !params.city) {
       const maxRadius = params.radius_km || 25; // 25 km par défaut
       filtered = filtered.filter(
         (p) => p.distance_km !== undefined && p.distance_km <= maxRadius
       );
       // Tri par distance croissante (plus proche d'abord)
+      filtered.sort((a, b) => (a.distance_km || 0) - (b.distance_km || 0));
+    } else if (params.latitude !== undefined && params.longitude !== undefined) {
+      // Si une ville est spécifiée et les coordonnées fournies, trier par distance sans filtrer par rayon
       filtered.sort((a, b) => (a.distance_km || 0) - (b.distance_km || 0));
     }
 

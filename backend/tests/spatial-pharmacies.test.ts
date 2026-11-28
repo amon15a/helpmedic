@@ -3,14 +3,12 @@ import { pharmacyService } from '../src/modules/pharmacies/pharmacy.service';
 
 describe('Module 1 - Pharmacies & Géolocalisation Spatiale', () => {
   it('calcule correctement la distance géodésique Haversine (Paris Opéra -> Paris Saint-Germain)', () => {
-    // Opéra (48.8708, 2.3322) vs St Germain (48.8525, 2.3308) -> ~2.0 km
     const dist = calculateHaversineDistance(48.8708, 2.3322, 48.8525, 2.3308);
     expect(dist).toBeGreaterThan(1.8);
     expect(dist).toBeLessThan(2.3);
   });
 
   it('filtre les pharmacies par rayon kilométrique et les trie par proximité croissante', async () => {
-    // Position proche d'Opéra (48.8710, 2.3320)
     const results = await pharmacyService.search({
       latitude: 48.871,
       longitude: 2.332,
@@ -21,7 +19,6 @@ describe('Module 1 - Pharmacies & Géolocalisation Spatiale', () => {
     expect(results[0].name).toContain('Opéra');
     expect(results[0].distance_km).toBeLessThan(0.5);
 
-    // Les pharmacies lyonnaises ou marseillaises ne doivent pas figurer dans le rayon de 5km de Paris
     const lyonPharma = results.find((p) => p.city === 'Lyon');
     expect(lyonPharma).toBeUndefined();
   });

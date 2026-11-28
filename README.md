@@ -143,12 +143,16 @@ CORS_ORIGIN=http://localhost:3000
 SENDGRID_API_KEY=
 TWILIO_ACCOUNT_SID=
 TWILIO_AUTH_TOKEN=
-TWILIO_FROM_PHONE=+33100000000
+# Twilio-enabled sender number in international E.164 format; SMS reminders are sent at appointment start.
+TWILIO_FROM_PHONE=
 
 # Optionnel : Passerelles LLM
 OPENAI_API_KEY=
 MISTRAL_API_KEY=
+GROQ_API_KEY=
 ```
+
+The optional Groq chat API has a limited free tier for prototyping. Create a key in the [Groq console](https://console.groq.com/keys), then set `GROQ_API_KEY` in `backend/.env` for local runs or the root `.env` for Docker Compose. The key stays on the backend. Without it, the chatbot uses local rules only.
 
 ---
 

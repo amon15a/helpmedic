@@ -28,7 +28,7 @@ export default function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto pt-6 text-left">
             <Link
               href="/pharmacies"
-              className="group bg-white p-6 rounded-2xl border-2 border-slate-200 hover:border-health-500 shadow-sm hover:shadow-md transition flex flex-col justify-between"
+              data-motion-card className="group bg-white p-6 rounded-2xl border-2 border-slate-200 hover:border-health-500 shadow-sm hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
                 <div className="w-12 h-12 rounded-xl bg-health-100 text-health-700 flex items-center justify-center mb-4 group-hover:scale-105 transition">
@@ -47,7 +47,7 @@ export default function HomePage() {
 
             <Link
               href="/medecins"
-              className="group bg-white p-6 rounded-2xl border-2 border-slate-200 hover:border-medical-500 shadow-sm hover:shadow-md transition flex flex-col justify-between"
+              data-motion-card className="group bg-white p-6 rounded-2xl border-2 border-slate-200 hover:border-medical-500 shadow-sm hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
                 <div className="w-12 h-12 rounded-xl bg-medical-100 text-medical-700 flex items-center justify-center mb-4 group-hover:scale-105 transition">
@@ -66,7 +66,7 @@ export default function HomePage() {
 
             <Link
               href="/chatbot"
-              className="group bg-white p-6 rounded-2xl border-2 border-medical-200 hover:border-medical-600 shadow-sm hover:shadow-md transition flex flex-col justify-between"
+              data-motion-card className="group bg-white p-6 rounded-2xl border-2 border-medical-200 hover:border-medical-600 shadow-sm hover:shadow-md transition flex flex-col justify-between"
             >
               <div>
                 <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-medical-600 to-medical-500 text-white flex items-center justify-center mb-4 group-hover:scale-105 transition shadow-sm">

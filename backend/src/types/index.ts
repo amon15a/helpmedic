@@ -27,6 +27,7 @@ export interface UserProfileDTO {
 
 export interface Pharmacy {
   id: string;
+  user_id?: string;
   name: string;
   address: string;
   city: string;
@@ -123,6 +124,7 @@ export interface Appointment {
   is_teleconsult: boolean;
   status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
   cancellation_reason?: string;
+  google_calendar_event_id?: string;
   created_at: string;
 }
 
@@ -169,6 +171,9 @@ export interface ChatbotMessage {
     recommended_specialty?: string;
     quick_replies?: string[];
     urgency_level?: 'low' | 'moderate' | 'emergency';
+    cluster_id?: string;
+    response_source?: 'groq' | 'local';
+    ai_requested?: boolean;
   };
   created_at: string;
 }

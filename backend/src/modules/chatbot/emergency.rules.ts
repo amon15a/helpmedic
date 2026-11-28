@@ -58,17 +58,17 @@ export function checkEmergencyRedFlags(userMessage: string): EmergencyTriggerRes
         category: pattern.category,
         emergencyInstructions: {
           fr: `🚨 URGENCE VITALE POTENTIELLE DÉTECTÉE (${pattern.category}) :
-Composez IMMÉDIATEMENT le 15 (SAMU) ou le 112 (Numéro européen d'urgence).
+En Tunisie, appelez IMMÉDIATEMENT le 190 (SAMU) ou le 198 (Protection civile).
 - Ne prenez pas le volant vous-même.
 - Placez la personne au repos (Position Latérale de Sécurité si inconsciente qui respire).
 - Restez en ligne avec le régulateur médical du SAMU.`,
           en: `🚨 POTENTIAL LIFE-THREATENING EMERGENCY DETECTED (${pattern.category}):
-Call 15 (SAMU) or 112 (European Emergency Number) IMMEDIATELY.
+In Tunisia, call 190 (SAMU) or 198 (Civil Protection) IMMEDIATELY.
 - Do not drive yourself.
 - Rest in a comfortable position (Recovery position if unconscious and breathing).
 - Follow the medical dispatcher's instructions.`,
           ar: `🚨 تم رصد حالة طوارئ حيوية محتملة (${pattern.category}):
-اتصل فوراً برقم الطوارئ 15 (SAMU) أو 112.
+في تونس، اتصل فوراً بسامو 190 أو الحماية المدنية 198.
 - لا تقم بقيادة السيارة بنفسك.
 - ابق هادئاً وضع المصاب في وضعية آمنة.
 - اتبع تعليمات الطبيب المنظم للإسعاف.`,

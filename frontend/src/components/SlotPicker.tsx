@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Doctor, AppointmentSlot } from '../lib/types';
 import { api } from '../lib/api';
-import { Calendar, Clock, Video, CheckCircle, AlertCircle, X, Loader2 } from 'lucide-react';
+import { Calendar, Clock, Video, CheckCircle, AlertCircle, X, Loader2, CreditCard } from 'lucide-react';
 
 interface SlotPickerProps {
   doctor: Doctor;
@@ -18,6 +18,8 @@ export function SlotPicker({ doctor, slots, onClose, onBookingSuccess }: SlotPic
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successData, setSuccessData] = useState<any | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [paymentStep, setPaymentStep] = useState(false);
+  const [demoPaymentId, setDemoPaymentId] = useState<string | null>(null);
 
   // Champs formulaire
   const [name, setName] = useState('');
@@ -30,6 +32,7 @@ export function SlotPicker({ doctor, slots, onClose, onBookingSuccess }: SlotPic
     setIsLocking(true);
     try {
       await api.lockSlot(slot.id);
+      setPaymentStep(false);
       setSelectedSlot(slot);
     } catch (err: any) {
       setErrorMessage(err.message || 'Ce créneau est momentanément indisponible.');
@@ -41,6 +44,10 @@ export function SlotPicker({ doctor, slots, onClose, onBookingSuccess }: SlotPic
   const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedSlot) return;
+    if (!paymentStep) {
+      setPaymentStep(true);
+      return;
+    }
 
     setIsSubmitting(true);
     setErrorMessage(null);
@@ -56,6 +63,7 @@ export function SlotPicker({ doctor, slots, onClose, onBookingSuccess }: SlotPic
       });
 
       setSuccessData(res.data);
+      setDemoPaymentId(`DEMO-${Date.now().toString(36).toUpperCase()}`);
       if (onBookingSuccess) onBookingSuccess();
     } catch (err: any) {
       setErrorMessage(err.message || 'Impossible de finaliser la réservation.');
@@ -85,10 +93,10 @@ export function SlotPicker({ doctor, slots, onClose, onBookingSuccess }: SlotPic
           {successData ? (
             <div className="text-center py-6 space-y-4">
               <CheckCircle className="w-16 h-16 text-health-500 mx-auto animate-bounce" />
-              <h3 className="text-xl font-bold text-slate-900">Rendez-vous confirmé !</h3>
+              <h3 className="text-xl font-bold text-slate-900">Demande envoyée au médecin</h3>
+              {demoPaymentId && <p className="text-xs font-semibold text-amber-700">Simulation uniquement · aucun paiement encaissé · Référence {demoPaymentId}</p>}
               <p className="text-sm text-slate-600 leading-relaxed">
-                Un email et un SMS de confirmation ont été envoyés à <strong>{email}</strong>.
-                Un rappel vous sera notifié 24h avant la consultation.
+                Votre rendez-vous n’est confirmé qu’après l’approbation du médecin. Le résultat sera envoyé à <strong>{email}</strong>. Un SMS Twilio est prévu à l’heure du rendez-vous après approbation.
               </p>
               <button
                 onClick={onClose}
@@ -167,7 +175,7 @@ export function SlotPicker({ doctor, slots, onClose, onBookingSuccess }: SlotPic
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedSlot(null)}
+                  onClick={() => { setSelectedSlot(null); setPaymentStep(false); }}
                   className="text-medical-600 font-semibold hover:underline"
                 >
                   Changer
@@ -181,6 +189,7 @@ export function SlotPicker({ doctor, slots, onClose, onBookingSuccess }: SlotPic
                 </div>
               )}
 
+              {!paymentStep && <>
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Nom et prénom du patient *
@@ -214,7 +223,7 @@ export function SlotPicker({ doctor, slots, onClose, onBookingSuccess }: SlotPic
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="06 12 34 56 78"
+                    placeholder="+216 22 607 028 ou +33 6 12 34 56 78"
                     className="w-full text-sm px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-medical-500 outline-none"
                   />
                 </div>
@@ -240,12 +249,18 @@ export function SlotPicker({ doctor, slots, onClose, onBookingSuccess }: SlotPic
 
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full py-2.5 bg-medical-600 text-white font-semibold rounded-xl hover:bg-medical-700 transition flex items-center justify-center gap-2 text-sm shadow-sm"
+                className="w-full py-2.5 bg-medical-600 text-white font-semibold rounded-xl hover:bg-medical-700 transition text-sm shadow-sm"
               >
-                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                Confirmer le rendez-vous
+                Continuer vers le paiement simulé
               </button>
+              </>}
+
+              {paymentStep && <div className="space-y-4 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+                <div className="flex items-center gap-2 font-semibold text-slate-900"><CreditCard className="h-5 w-5 text-medical-600" />Paiement simulé</div>
+                <p className="text-xs text-amber-900">Mode démonstration : aucun paiement réel ne sera effectué. Le médecin doit approuver la demande. Ne saisissez pas de numéro de carte.</p>
+                <div className="flex justify-between rounded-xl bg-white p-3 text-sm"><span>Consultation {selectedSlot.is_teleconsult ? '(téléconsultation)' : '(cabinet)'}</span><strong>{(selectedSlot.is_teleconsult ? doctor.rates_teleconsult : doctor.rates_consultation).toFixed(2)} €</strong></div>
+                <div className="flex gap-2"><button type="button" onClick={() => setPaymentStep(false)} className="w-1/3 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Retour</button><button type="submit" disabled={isSubmitting} className="flex-1 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">{isSubmitting ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : 'Confirmer la demande (sans débit)'}</button></div>
+              </div>}
             </form>
           )}
         </div>

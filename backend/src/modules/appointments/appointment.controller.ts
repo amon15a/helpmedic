@@ -11,16 +11,24 @@ const lockSchema = z.object({
 });
 
 const bookSchema = z.object({
-  slot_id: z.string().min(1),
+  slot_id: z.string().min(1, 'Identifiant du créneau manquant'),
   patient_name: z.string().min(2, 'Le nom doit comporter au moins 2 caractères'),
   patient_email: z.string().email('Format email invalide'),
-  patient_phone: z.string().min(10, 'Numéro de téléphone invalide'),
-  reason: z.string().min(3, 'Le motif de consultation est requis'),
-  is_teleconsult: z.boolean().optional(),
+  patient_phone: z.string().min(6, 'Numéro de téléphone invalide (au moins 6 chiffres)'),
+  reason: z.string().min(3, 'Le motif de consultation est requis (au moins 3 caractères)'),
+  // Accepte boolean ET string "true"/"false" envoyés par certains clients
+  is_teleconsult: z
+    .union([z.boolean(), z.string().transform((v) => v === 'true')])
+    .optional(),
 });
 
 const cancelSchema = z.object({
   reason: z.string().optional(),
+});
+
+const decisionSchema = z.object({
+  token: z.string().min(20),
+  decision: z.enum(['approved', 'declined']),
 });
 
 // Verrouillage préliminaire d'un créneau pendant la saisie
@@ -52,12 +60,13 @@ router.post(
       const validated = bookSchema.parse(req.body);
       const result = await appointmentService.bookAppointment({
         ...validated,
+        is_teleconsult: validated.is_teleconsult as boolean | undefined,
         patient_id: req.user?.id,
       });
 
       return res.status(201).json({
         success: true,
-        message: 'Votre rendez-vous a été confirmé avec succès. Un email récapitulatif vous a été envoyé.',
+        message: 'Votre demande a été transmise au médecin. Le rendez-vous sera confirmé après son approbation.',
         data: result,
       });
     } catch (err) {
@@ -65,6 +74,19 @@ router.post(
     }
   }
 );
+
+// Décision du médecin via le lien signé reçu par email SendGrid.
+router.post('/decision', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { token, decision } = decisionSchema.parse(req.body);
+    const appointment = await appointmentService.decideAppointment(token, decision);
+    return res.json({
+      success: true,
+      message: decision === 'approved' ? 'Rendez-vous approuvé.' : 'Demande refusée.',
+      data: appointment,
+    });
+  } catch (err) { next(err); }
+});
 
 // Annulation d'un rendez-vous
 router.post(

@@ -43,6 +43,8 @@ class InMemoryDatabase {
   public openingHours: OpeningHour[] = [];
   public slots: Map<string, AppointmentSlot> = new Map();
   public appointments: Map<string, Appointment> = new Map();
+  public googleCalendarRefreshTokens: Map<string, string> = new Map();
+  public googleCalendarOAuthStates: Map<string, { user_id: string; expires_at: number }> = new Map();
   public reviews: Map<string, Review> = new Map();
   public auditLogs: AuditLog[] = [];
   public consents: ConsentRecord[] = [];
@@ -181,10 +183,61 @@ class InMemoryDatabase {
       created_at: new Date().toISOString(),
     };
 
+    // Pharmacies à Gafsa (Tunisie)
+    const pGafsa1: Pharmacy = {
+      id: 'pharma-gafsa-1',
+      user_id: 'pharma-user-1',
+      name: 'Pharmacie Centrale de Gafsa (Garde)',
+      address: 'Avenue Habib Bourguiba, Centre Ville',
+      city: 'Gafsa',
+      postal_code: '2100',
+      latitude: 34.4250,
+      longitude: 8.7842,
+      phone: '76 22 55 10',
+      email: 'contact@pharma-gafsa.tn',
+      photo_url: 'https://images.unsplash.com/photo-1586015555751-63bb77f4322a?w=600&auto=format&fit=crop&q=80',
+      services: ['Garde de nuit', 'Vaccination', 'Matériel médical', 'Premiers secours'],
+      is_verified: true,
+      created_at: new Date().toISOString(),
+    };
+
+    const pGafsa2: Pharmacy = {
+      id: 'pharma-gafsa-2',
+      name: 'Pharmacie de la Gare - El Ksar',
+      address: 'Route de Tozeur, El Ksar',
+      city: 'Gafsa',
+      postal_code: '2111',
+      latitude: 34.3980,
+      longitude: 8.8020,
+      phone: '76 21 00 44',
+      photo_url: 'https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=600&auto=format&fit=crop&q=80',
+      services: ['Vaccination', 'Tests rapides', 'Orthopédie'],
+      is_verified: true,
+      created_at: new Date().toISOString(),
+    };
+
+    const pGafsa3: Pharmacy = {
+      id: 'pharma-gafsa-3',
+      name: 'Pharmacie Ibn Sina',
+      address: 'Avenue de la République',
+      city: 'Gafsa',
+      postal_code: '2100',
+      latitude: 34.4310,
+      longitude: 8.7750,
+      phone: '76 22 18 90',
+      photo_url: 'https://images.unsplash.com/photo-1576602976047-174e57a47881?w=600&auto=format&fit=crop&q=80',
+      services: ['Herboristerie', 'Orthopédie', 'Prise de tension'],
+      is_verified: true,
+      created_at: new Date().toISOString(),
+    };
+
     this.pharmacies.set(p1.id, p1);
     this.pharmacies.set(p2.id, p2);
     this.pharmacies.set(p3.id, p3);
     this.pharmacies.set(p4.id, p4);
+    this.pharmacies.set(pGafsa1.id, pGafsa1);
+    this.pharmacies.set(pGafsa2.id, pGafsa2);
+    this.pharmacies.set(pGafsa3.id, pGafsa3);
 
     // 3. Gardes de pharmacie (Aujourd'hui)
     const todayStr = new Date().toISOString().split('T')[0];
@@ -210,6 +263,18 @@ class InMemoryDatabase {
       is_night_duty: true,
       is_sunday_duty: true,
       notes: 'Garde continue 24h/24',
+    });
+
+    this.pharmacyDuties.set('duty-gafsa-1', {
+      id: 'duty-gafsa-1',
+      pharmacy_id: 'pharma-gafsa-1',
+      region: 'Gafsa',
+      duty_date: todayStr,
+      start_time: '20:00:00',
+      end_time: '08:00:00',
+      is_night_duty: true,
+      is_sunday_duty: false,
+      notes: 'Garde de nuit officielle - Gafsa Centre',
     });
 
     // 4. Médecins
@@ -314,10 +379,88 @@ class InMemoryDatabase {
       created_at: new Date().toISOString(),
     };
 
+    const dGafsa1: Doctor = {
+      id: 'doc-gafsa-1',
+      name: 'Dr. Mohamed Trabelsi',
+      specialty: 'Cardiologue',
+      address: 'Avenue Habib Bourguiba, Centre Ville',
+      city: 'Gafsa',
+      postal_code: '2100',
+      latitude: 34.4245,
+      longitude: 8.7838,
+      phone: '76 22 40 80',
+      email: 'dr.trabelsi@med-gafsa.tn',
+      rpps_number: '21008472910',
+      diplomas: ['Faculté de Médecine de Sousse', 'Spécialité Cardiologie et Échocardiographie'],
+      languages: ['Arabe', 'Français', 'Anglais'],
+      rates_consultation: 50.0,
+      rates_teleconsult: 40.0,
+      sector: 1,
+      is_conventioned: true,
+      teleconsultation_available: true,
+      photo_url: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=600&auto=format&fit=crop&q=80',
+      biography: 'Cardiologie clinique, hypertension artérielle, bilan d’effort et échographie cardiaque.',
+      is_verified: true,
+      created_at: new Date().toISOString(),
+    };
+
+    const dGafsa2: Doctor = {
+      id: 'doc-gafsa-2',
+      name: 'Dr. Leila Mansour',
+      specialty: 'Médecin généraliste',
+      address: 'Cité Ennour, Boulevard 14 Janvier',
+      city: 'Gafsa',
+      postal_code: '2100',
+      latitude: 34.4290,
+      longitude: 8.7890,
+      phone: '76 22 70 15',
+      email: 'dr.mansour@med-gafsa.tn',
+      rpps_number: '21003487291',
+      diplomas: ['Faculté de Médecine de Monastir', 'Diplôme de Médecine de Famille'],
+      languages: ['Arabe', 'Français'],
+      rates_consultation: 35.0,
+      rates_teleconsult: 30.0,
+      sector: 1,
+      is_conventioned: true,
+      teleconsultation_available: true,
+      photo_url: 'https://images.unsplash.com/photo-1594824813583-04ef975d9333?w=600&auto=format&fit=crop&q=80',
+      biography: 'Consultations adultes et enfants, suivi diabète, médecine préventive et bilans annuels.',
+      is_verified: true,
+      created_at: new Date().toISOString(),
+    };
+
+    const dGafsa3: Doctor = {
+      id: 'doc-gafsa-3',
+      name: 'Dr. Ahmed Chaouch',
+      specialty: 'Pédiatre',
+      address: 'Rue de la Poste, Gafsa Centre',
+      city: 'Gafsa',
+      postal_code: '2100',
+      latitude: 34.4260,
+      longitude: 8.7820,
+      phone: '76 22 33 22',
+      email: 'dr.chaouch@pediatrie-gafsa.tn',
+      rpps_number: '21001928374',
+      diplomas: ['Faculté de Médecine de Tunis', 'Diplôme d’Études Spécialisées en Pédiatrie'],
+      languages: ['Arabe', 'Français'],
+      rates_consultation: 45.0,
+      rates_teleconsult: 35.0,
+      sector: 1,
+      is_conventioned: true,
+      teleconsultation_available: true,
+      photo_url: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=600&auto=format&fit=crop&q=80',
+      biography: 'Suivi régulier du nourrisson et de l’enfant, vaccinations et urgences pédiatriques.',
+      is_verified: true,
+      created_at: new Date().toISOString(),
+    };
+
     this.doctors.set(d1.id, d1);
     this.doctors.set(d2.id, d2);
     this.doctors.set(d3.id, d3);
     this.doctors.set(d4.id, d4);
+    this.doctors.set(dGafsa1.id, dGafsa1);
+    this.doctors.set(dGafsa2.id, dGafsa2);
+    this.doctors.set(dGafsa3.id, dGafsa3);
 
     // 5. Horaires d'ouverture
     for (let day = 1; day <= 6; day++) {
@@ -432,6 +575,75 @@ class InMemoryDatabase {
         status: 'available',
       });
     });
+
+    // Créneaux pour les médecins de Gafsa
+    slotTimes.slice(0, 5).forEach((timeStr, idx) => {
+      const [h, m] = timeStr.split(':').map(Number);
+      const slotStart = new Date(tomorrow);
+      slotStart.setHours(h, m, 0, 0);
+
+      const slotEnd = new Date(slotStart);
+      slotEnd.setMinutes(slotEnd.getMinutes() + 30);
+
+      const slotId1 = `slot-gafsa-d1-${idx + 1}`;
+      this.slots.set(slotId1, {
+        id: slotId1,
+        doctor_id: 'doc-gafsa-1',
+        start_time: slotStart.toISOString(),
+        end_time: slotEnd.toISOString(),
+        is_teleconsult: idx % 2 === 1,
+        status: 'available',
+      });
+
+      const slotId2 = `slot-gafsa-d2-${idx + 1}`;
+      this.slots.set(slotId2, {
+        id: slotId2,
+        doctor_id: 'doc-gafsa-2',
+        start_time: slotStart.toISOString(),
+        end_time: slotEnd.toISOString(),
+        is_teleconsult: false,
+        status: 'available',
+      });
+    });
+
+    // Horaires d'ouverture pour Gafsa
+    for (let day = 1; day <= 6; day++) {
+      this.openingHours.push({
+        id: `oh-pgafsa1-${day}`,
+        entity_type: 'pharmacy',
+        entity_id: 'pharma-gafsa-1',
+        day_of_week: day,
+        open_morning: '08:00',
+        close_morning: '13:00',
+        open_afternoon: '15:00',
+        close_afternoon: '20:00',
+        is_closed: false,
+      });
+
+      this.openingHours.push({
+        id: `oh-dgafsa1-${day}`,
+        entity_type: 'doctor',
+        entity_id: 'doc-gafsa-1',
+        day_of_week: day,
+        open_morning: '08:30',
+        close_morning: '13:00',
+        open_afternoon: '14:30',
+        close_afternoon: '18:00',
+        is_closed: false,
+      });
+
+      this.openingHours.push({
+        id: `oh-dgafsa2-${day}`,
+        entity_type: 'doctor',
+        entity_id: 'doc-gafsa-2',
+        day_of_week: day,
+        open_morning: '08:00',
+        close_morning: '12:30',
+        open_afternoon: '14:00',
+        close_afternoon: '18:30',
+        is_closed: false,
+      });
+    }
 
     // 7. Avis
     this.reviews.set('rev-1', {

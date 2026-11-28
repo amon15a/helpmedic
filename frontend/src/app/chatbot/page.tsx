@@ -25,8 +25,15 @@ export default function ChatbotPage() {
   const [language, setLanguage] = useState<'fr' | 'en' | 'ar'>('fr');
   const [emergencyAlert, setEmergencyAlert] = useState<string | null>(null);
   const [legalDisclaimer, setLegalDisclaimer] = useState<string>('');
+  const [pendingClusterId, setPendingClusterId] = useState<string | undefined>();
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [externalAiConsent, setExternalAiConsent] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    api.getChatbotConfig().then((config) => setAiEnabled(config.data.ai_enabled)).catch(() => setAiEnabled(false));
+  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -65,8 +72,10 @@ export default function ChatbotPage() {
     setIsSending(true);
 
     try {
-      const res = await api.sendChatMessage(sessionToken, text);
+      const res = await api.sendChatMessage(sessionToken, text, pendingClusterId, externalAiConsent, language);
+      setPendingClusterId(undefined);
       const botMsg = res.data.botMessage;
+      if (botMsg.metadata?.cluster_id) setPendingClusterId(botMsg.metadata.cluster_id);
 
       if (res.data.isEmergency) {
         setEmergencyAlert(botMsg.content);
@@ -80,7 +89,7 @@ export default function ChatbotPage() {
         {
           id: `err-${Date.now()}`,
           sender: 'system',
-          content: 'Impossible de joindre le service d’orientation. Si urgence, composez le 15.',
+          content: 'Impossible de joindre le service d’orientation. En Tunisie, appelez le SAMU au 190 ou la Protection civile au 198 en cas d’urgence.',
           created_at: new Date().toISOString(),
         },
       ]);
@@ -94,6 +103,8 @@ export default function ChatbotPage() {
     setSessionToken(null);
     setMessages([]);
     setEmergencyAlert(null);
+    setPendingClusterId(undefined);
+    setExternalAiConsent(false);
   };
 
   return (
@@ -122,7 +133,7 @@ export default function ChatbotPage() {
             </div>
             <p className="text-xs text-amber-900/90 leading-relaxed">
               Cet outil est un dispositif d'<strong>orientation préliminaire</strong> et{' '}
-              <strong>ne constitue en aucun cas un acte de diagnostic médical</strong> ni une téléconsultation. Il ne remplace pas l'avis d'un professionnel de santé. En cas d'urgence vitale, composez sans délai le <strong>15 (SAMU)</strong> ou le <strong>112</strong>.
+              <strong>ne constitue en aucun cas un acte de diagnostic médical</strong> ni une téléconsultation. Il ne remplace pas l'avis d'un professionnel de santé. En Tunisie, en cas d'urgence vitale, appelez sans délai le <strong>190 (SAMU)</strong> ou le <strong>198 (Protection civile)</strong>.
             </p>
           </div>
 
@@ -149,6 +160,16 @@ export default function ChatbotPage() {
               العربية
             </button>
           </div>
+
+          {aiEnabled && <label className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-xs text-slate-600">
+            <input type="checkbox" checked={externalAiConsent} onChange={(event) => setExternalAiConsent(event.target.checked)} className="mt-0.5" />
+            <span>{language === 'en'
+              ? 'Use optional Groq AI for more natural replies. Each message will be sent to Groq. Groq says API messages are not used for training, but may be logged for up to 30 days for reliability or abuse monitoring unless zero data retention is enabled. Avoid names and identifying details. Leave unchecked to use local rules only.'
+              : language === 'ar'
+              ? 'استخدم Groq AI الاختياري للحصول على ردود أكثر طبيعية. ستُرسل كل رسالة إلى Groq. تقول Groq إن رسائل API لا تُستخدم للتدريب، لكن قد تُسجّل لمدة تصل إلى 30 يوماً لمراقبة الموثوقية أو إساءة الاستخدام ما لم يُفعّل الاحتفاظ الصفري بالبيانات. تجنب الأسماء والبيانات التي تكشف الهوية. اترك الخيار دون تحديد لاستخدام القواعد المحلية فقط.'
+              : 'Utiliser l’IA Groq en option pour des réponses plus naturelles. Chaque message sera envoyé à Groq. Groq indique que les messages API ne servent pas à entraîner ses modèles, mais certains peuvent être journalisés jusqu’à 30 jours pour la fiabilité ou la prévention des abus, sauf activation de la rétention zéro. Évitez les noms et données identifiantes. Laissez décoché pour garder uniquement les règles locales.'}</span>
+          </label>}
+          {!aiEnabled && <p className="text-xs text-slate-500">AI provider is not configured. The local orientation assistant is available.</p>}
 
           <div className="pt-2 space-y-3">
             <button
@@ -211,17 +232,17 @@ export default function ChatbotPage() {
               </div>
               <div className="flex gap-2">
                 <a
-                  href="tel:15"
+                  href="tel:190"
                   className="px-4 py-1.5 bg-white text-urgency-700 font-extrabold rounded-full text-xs shadow flex items-center gap-1.5"
                 >
                   <PhoneCall className="w-3.5 h-3.5" />
-                  Appeler le 15
+                  Appeler le SAMU 190
                 </a>
                 <a
-                  href="tel:112"
+                  href="tel:198"
                   className="px-4 py-1.5 bg-urgency-800 text-white font-extrabold rounded-full text-xs border border-white/40"
                 >
-                  112
+                  Protection civile 198
                 </a>
               </div>
             </div>
@@ -252,6 +273,8 @@ export default function ChatbotPage() {
                   >
                     {msg.content}
                   </div>
+
+                  {!isUser && msg.metadata?.response_source && <span className="mt-1 px-1 text-[10px] text-slate-400">{msg.metadata.response_source === 'groq' ? 'Réponse Groq AI' : msg.metadata.ai_requested ? 'Réponse locale · Groq indisponible' : 'Réponse locale'}</span>}
 
                   {/* Boutons de réponses rapides (Quick Replies) */}
                   {msg.metadata?.quick_replies && (

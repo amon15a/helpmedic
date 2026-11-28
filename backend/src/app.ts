@@ -9,6 +9,8 @@ import { doctorRouter } from './modules/doctors/doctor.controller';
 import { appointmentRouter } from './modules/appointments/appointment.controller';
 import { chatbotRouter } from './modules/chatbot/chatbot.controller';
 import { auditRouter } from './modules/audit/audit.controller';
+import { professionalRouter } from './modules/professionals/professional.controller';
+import { googleCalendarRouter } from './modules/calendar/google-calendar.controller';
 
 export function createApp() {
   const app = express();
@@ -66,6 +68,8 @@ export function createApp() {
   app.use('/api/appointments', appointmentRouter);
   app.use('/api/chatbot', chatbotRouter);
   app.use('/api/users', auditRouter);
+  app.use('/api/professionals', professionalRouter);
+  app.use('/api/calendar', googleCalendarRouter);
 
   // 5. Middleware de gestion des erreurs
   app.use(errorHandler);

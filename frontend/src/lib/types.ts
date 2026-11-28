@@ -90,6 +90,9 @@ export interface ChatMessage {
     recommended_specialty?: string;
     quick_replies?: string[];
     urgency_level?: 'low' | 'moderate' | 'emergency';
+    cluster_id?: string;
+    response_source?: 'groq' | 'local';
+    ai_requested?: boolean;
   };
   created_at: string;
 }

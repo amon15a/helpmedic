@@ -20,5 +20,112 @@ body {
   outline-offset: 2px;
 }
 
+@keyframes page-arrive {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes card-arrive {
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.995); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes modal-arrive {
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* A subtle pointer glow shared by all routes; it never intercepts input. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(320px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(14, 165, 233, .105), rgba(16, 185, 129, .035) 42%, transparent 72%);
+  transition: opacity 240ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body::after { opacity: 1; }
+}
+
+main > div {
+  animation: page-arrive 460ms cubic-bezier(.2, .7, .2, 1) both;
+}
+
+[data-motion-card] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform: perspective(900px) rotateX(var(--card-rotate-x, 0deg)) rotateY(var(--card-rotate-y, 0deg));
+  transition: transform 220ms cubic-bezier(.2, .7, .2, 1), box-shadow 220ms ease, border-color 220ms ease;
+  animation: card-arrive 420ms cubic-bezier(.2, .7, .2, 1) both;
+}
+
+[data-motion-card]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(260px circle at var(--card-light-x, 50%) var(--card-light-y, 50%), rgba(14, 165, 233, .10), transparent 72%);
+  transition: opacity 180ms ease;
+}
+
+[data-motion-card] > * { position: relative; z-index: 1; }
+[data-motion-card]:hover::after { opacity: 1; }
+
+button:not(:disabled) {
+  transition: transform 160ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+button:not(:disabled):hover {
+  filter: brightness(1.025);
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px) scale(.985);
+}
+
+header a, main a[class*="rounded"], footer a {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+header a:hover, main a[class*="rounded"]:hover, footer a:hover {
+  transform: translateY(-1px);
+}
+
+input, select, textarea {
+  transition: border-color 160ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+input:focus, select:focus, textarea:focus {
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, .11);
+}
+
+[class*="fixed"][class*="inset-0"] {
+  animation: modal-arrive 220ms cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@media (max-width: 767px) {
+  [data-motion-card] { transform: none; }
+  [data-motion-card]::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+
+  body::after { display: none; }
+  [data-motion-card] { transform: none !important; }
+}
+
 /* Leaflet map styles */
 @import 'leaflet/dist/leaflet.css';

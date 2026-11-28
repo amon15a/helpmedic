@@ -12,8 +12,8 @@ interface LeafletMapProps {
 
 export function LeafletMap({
   pharmacies,
-  userLat = 48.86,
-  userLng = 2.34,
+  userLat = 34.425,
+  userLng = 8.7842,
   onSelectPharmacy,
 }: LeafletMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -41,6 +41,7 @@ export function LeafletMap({
       }
 
       const map = mapInstanceRef.current;
+      map.setView([userLat, userLng], 12);
 
       // Effacer les anciens marqueurs
       map.eachLayer((layer: any) => {

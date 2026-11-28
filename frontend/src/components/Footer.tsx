@@ -43,16 +43,16 @@ export function Footer() {
             <h3 className="text-white font-semibold text-xs uppercase tracking-wider mb-3">Numéros d'Urgence</h3>
             <ul className="space-y-2 text-xs">
               <li>
-                <a href="tel:15" className="text-rose-400 font-bold hover:underline">15 : SAMU (Urgence vitale)</a>
+                <a href="tel:190" className="text-rose-400 font-bold hover:underline">190 : SAMU (urgence médicale)</a>
               </li>
               <li>
-                <a href="tel:112" className="text-rose-400 font-bold hover:underline">112 : Urgences Europe</a>
+                <a href="tel:198" className="text-rose-400 font-bold hover:underline">198 : Protection civile</a>
               </li>
               <li>
-                <a href="tel:114" className="hover:text-white transition">114 : Urgences personnes sourdes/malentendantes</a>
+                <a href="tel:197" className="hover:text-white transition">197 : Police secours</a>
               </li>
               <li>
-                <a href="tel:3624" className="hover:text-white transition">3624 : SOS Médecins</a>
+                <a href="tel:193" className="hover:text-white transition">193 : Garde nationale</a>
               </li>
             </ul>
           </div>

@@ -1,17 +1,33 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { ShieldCheck, QrCode, Key, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+
 export default function AdminPage() {
-  const [email, setEmail] = useState('dr.martin@medproximite.fr');
-  const [password, setPassword] = useState('Password123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [token, setToken] = useState<string | null>(null);
   const [requires2FA, setRequires2FA] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [qrCodeData, setQrCodeData] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [professionalRole, setProfessionalRole] = useState<string | null>(null);
+  const [loggedInUser, setLoggedInUser] = useState<{ first_name: string; last_name: string; email: string; role: string } | null>(null);
+  const [professionalCounts, setProfessionalCounts] = useState<{ doctors: number; pharmacists: number } | null>(null);
+  const [professionals, setProfessionals] = useState<Array<{ id: string; first_name: string; last_name: string; email: string; role: string }>>([]);
+
+  const loadAdminUsers = async (accessToken: string) => {
+    const res = await fetch(`${API_BASE_URL}/auth/admin/users`, { headers: { Authorization: `Bearer ${accessToken}` } });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.error || 'Impossible de charger les comptes professionnels.');
+    setProfessionalCounts(result.data.counts);
+    setProfessionals(result.data.users.filter((user: { role: string }) => user.role === 'doctor' || user.role === 'pharmacist'));
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,7 +35,7 @@ export default function AdminPage() {
     setStatusMessage(null);
 
     try {
-      const res = await fetch('http://localhost:4000/api/auth/login', {
+      const res = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -30,6 +46,17 @@ export default function AdminPage() {
 
       setToken(data.data.token);
       setRequires2FA(data.data.requires2FA);
+      setProfessionalRole(data.data.user?.role || null);
+      setLoggedInUser(data.data.user || null);
+      const adminAccount = data.data.user?.role === 'admin';
+      setIsAdmin(adminAccount);
+      if (!data.data.requires2FA) {
+        localStorage.setItem('medproximite_token', data.data.token);
+        localStorage.setItem('medproximite_user', JSON.stringify(data.data.user));
+        localStorage.setItem('medproximite_role', data.data.user?.role || '');
+        window.dispatchEvent(new Event('medproximite-auth-changed'));
+      }
+      if (!data.data.requires2FA && adminAccount) await loadAdminUsers(data.data.token);
 
       setStatusMessage({
         type: 'success',
@@ -48,7 +75,7 @@ export default function AdminPage() {
     if (!token) return;
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:4000/api/auth/2fa/setup', {
+      const res = await fetch(`${API_BASE_URL}/auth/2fa/setup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -56,6 +83,7 @@ export default function AdminPage() {
         },
       });
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Configuration 2FA impossible.');
       setQrCodeData(data.data.qrCodeDataUrl);
       setStatusMessage({
         type: 'success',
@@ -73,7 +101,7 @@ export default function AdminPage() {
     if (!token) return;
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:4000/api/auth/2fa/verify', {
+      const res = await fetch(`${API_BASE_URL}/auth/2fa/verify`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -85,6 +113,12 @@ export default function AdminPage() {
       if (!res.ok) throw new Error(data.error || 'Code invalide');
 
       setToken(data.data.token);
+      setRequires2FA(false);
+      localStorage.setItem('medproximite_token', data.data.token);
+      if (professionalRole) localStorage.setItem('medproximite_role', professionalRole);
+      if (loggedInUser) localStorage.setItem('medproximite_user', JSON.stringify(loggedInUser));
+      window.dispatchEvent(new Event('medproximite-auth-changed'));
+      if (isAdmin) await loadAdminUsers(data.data.token);
       setStatusMessage({
         type: 'success',
         text: 'Double authentification 2FA validée avec succès ! Session HDS sécurisée.',
@@ -158,7 +192,27 @@ export default function AdminPage() {
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               Se connecter
             </button>
+            <p className="text-xs text-center text-slate-600">Pas encore de compte ? <Link href="/signup" className="font-semibold text-medical-700 hover:underline">Créer un compte</Link></p>
           </form>
+        ) : isAdmin && !requires2FA ? (
+          <section className="space-y-4">
+            <h2 className="text-lg font-bold text-slate-900">Comptes professionnels</h2>
+            {professionalCounts ? <><div className="grid grid-cols-2 gap-4"><div className="rounded-2xl bg-medical-50 border border-medical-100 p-5"><p className="text-sm text-slate-600">Médecins</p><p className="text-3xl font-bold text-medical-700">{professionalCounts.doctors}</p></div><div className="rounded-2xl bg-health-50 border border-health-100 p-5"><p className="text-sm text-slate-600">Pharmaciens</p><p className="text-3xl font-bold text-health-700">{professionalCounts.pharmacists}</p></div></div><div className="space-y-2">{(['doctor', 'pharmacist'] as const).map((role) => <div key={role} className="rounded-xl border border-slate-200 p-4"><h3 className="mb-2 font-semibold">{role === 'doctor' ? 'Médecins' : 'Pharmaciens'}</h3>{professionals.filter((person) => person.role === role).length ? professionals.filter((person) => person.role === role).map((person) => <p key={person.id} className="text-sm text-slate-600">{person.first_name} {person.last_name} · {person.email}</p>) : <p className="text-sm text-slate-500">Aucun compte.</p>}</div>)}</div></> : <p className="text-sm text-slate-500">Chargement des comptes…</p>}
+            <button type="button" onClick={() => { setToken(null); setProfessionalCounts(null); setProfessionals([]); localStorage.removeItem('medproximite_token'); localStorage.removeItem('medproximite_user'); localStorage.removeItem('medproximite_role'); window.dispatchEvent(new Event('medproximite-auth-changed')); }} className="text-sm font-semibold text-rose-600 hover:underline">Déconnexion</button>
+          </section>
+        ) : token && !requires2FA ? (
+          <section className="space-y-4 text-center">
+            <CheckCircle className="mx-auto h-12 w-12 text-emerald-600" />
+            <h2 className="text-lg font-bold text-slate-900">Session professionnelle sécurisée</h2>
+            <p className="text-sm text-slate-600">La double authentification est validée. Votre espace est prêt.</p>
+            <div className="flex flex-wrap justify-center gap-3">
+              {(professionalRole === 'doctor' || professionalRole === 'pharmacist') && <Link href="/espace-professionnel" className="rounded-xl bg-medical-600 px-4 py-2 text-sm font-semibold text-white hover:bg-medical-700">Gérer ma fiche et mes horaires</Link>}
+              {professionalRole === 'doctor' && <Link href="/medecins" className="rounded-xl border border-medical-200 px-4 py-2 text-sm font-semibold text-medical-700 hover:bg-medical-50">Voir l’annuaire médical</Link>}
+              {professionalRole === 'pharmacist' && <Link href="/pharmacies" className="rounded-xl border border-health-200 px-4 py-2 text-sm font-semibold text-health-700 hover:bg-health-50">Voir les pharmacies</Link>}
+              <Link href="/" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Accueil</Link>
+            </div>
+            <button type="button" onClick={() => { setToken(null); localStorage.removeItem('medproximite_token'); localStorage.removeItem('medproximite_role'); }} className="text-xs font-semibold text-rose-600 hover:underline">Déconnexion</button>
+          </section>
         ) : (
           <div className="space-y-6 pt-2">
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">

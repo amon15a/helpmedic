@@ -130,6 +130,9 @@ export class AuthService {
       {
         id: user.id,
         email: user.email,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        phone: user.phone,
         role: user.role,
         two_factor_enabled: user.two_factor_enabled,
         two_factor_verified,

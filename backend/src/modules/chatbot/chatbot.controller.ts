@@ -13,7 +13,14 @@ const startSessionSchema = z.object({
 
 const messageSchema = z.object({
   session_token: z.string().min(1),
-  message: z.string().min(1, 'Le message ne peut être vide'),
+  message: z.string().trim().min(1, 'Le message ne peut être vide').max(1500),
+  context_cluster_id: z.string().max(50).optional(),
+  external_ai_consent: z.boolean().default(false),
+  language: z.enum(['fr', 'en', 'ar']).optional(),
+});
+
+router.get('/config', (_req: Request, res: Response) => {
+  return res.json({ success: true, data: { ai_enabled: chatbotService.isAiEnabled } });
 });
 
 // Démarrer une session de dialogue avec avertissement légal obligatoire
@@ -48,11 +55,14 @@ router.post(
   auditLogMiddleware('CHATBOT_MESSAGE', 'chatbot_messages'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { session_token, message } = messageSchema.parse(req.body);
+      const { session_token, message, context_cluster_id, external_ai_consent, language } = messageSchema.parse(req.body);
 
       const response = await chatbotService.processMessage({
         sessionToken: session_token,
         userMessage: message,
+        contextClusterId: context_cluster_id,
+        externalAiConsent: external_ai_consent,
+        language,
       });
 
       return res.json({

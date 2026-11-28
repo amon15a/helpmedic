@@ -15,7 +15,7 @@ export default function MedecinsPage() {
   // Filtres
   const [queryName, setQueryName] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState('');
-  const [selectedCity, setSelectedCity] = useState('');
+  const [selectedCity, setSelectedCity] = useState('Gafsa');
   const [teleconsultOnly, setTeleconsultOnly] = useState(false);
   const [sectorFilter, setSectorFilter] = useState<1 | 2 | undefined>(undefined);
   const [maxRate, setMaxRate] = useState<number | undefined>(undefined);
@@ -109,7 +109,7 @@ export default function MedecinsPage() {
               type="text"
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
-              placeholder="Ville (Paris, Lyon, Marseille...)"
+              placeholder="Ville (Gafsa, Tunis, Sfax...)"
               className="w-full text-sm px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-medical-500 outline-none"
             />
             <button
